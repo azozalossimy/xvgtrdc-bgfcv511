@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مدينة الذكريات | تخطيط عمراني متعدد الطرازات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root {
+  --bg-dark: #070d0b;
+  --bg-grad-1: rgba(26, 71, 58, 0.22);
+  --bg-grad-2: rgba(214, 174, 66, 0.08);
+  --login-bg: radial-gradient(circle at 50% 25%, #122c24 0%, #060b09 85%);
+  --login-card-bg: rgba(13, 28, 23, 0.94);
+  --panel-bg: rgba(11, 23, 19, 0.88);
+  --card-bg: rgba(15, 32, 26, 0.85);
+  --input-bg: rgba(6, 12, 10, 0.75);
+  --dock-bg: rgba(8, 17, 14, 0.95);
+  --interior-bg: rgba(6, 12, 10, 0.96);
+  --emerald-dark: #0e241d;
+  --emerald-mid: #1a473a;
+  --petrol: #427D79;
+  --gold: #D6AE42;
+  --gold-gradient: linear-gradient(135deg, #e5c365 0%, #c6982e 100%);
+  --copper: #C27C4C;
+  --mist: #E9E8DD;
+  --slate: #839991;
+  --border-subtle: rgba(66, 125, 121, 0.3);
+  --border-gold: rgba(214, 174, 66, 0.45);
+  --shadow-strong: rgba(0, 0, 0, 0.65);
+}
+
+body.light-mode {
+  --bg-dark: #f4f1ea;
+  --bg-grad-1: rgba(66, 125, 121, 0.14);
+  --bg-grad-2: rgba(214, 174, 66, 0.18);
+  --login-bg: radial-gradient(circle at 50% 25%, #e8e2d5 0%, #f7f4ed 85%);
+  --login-card-bg: rgba(255, 252, 245, 0.95);
+  --panel-bg: rgba(255, 252, 245, 0.92);
+  --card-bg: rgba(255, 253, 248, 0.92);
+  --input-bg: rgba(242, 238, 229, 0.95);
+  --dock-bg: rgba(250, 247, 240, 0.96);
+  --interior-bg: rgba(244, 241, 234, 0.98);
+  --emerald-dark: #e6dfd1;
+  --emerald-mid: #1f4f42;
+  --petrol: #2d6864;
+  --gold: #9e7514;
+  --gold-gradient: linear-gradient(135deg, #d8b254 0%, #b58924 100%);
+  --copper: #a85e2e;
+  --mist: #162822;
+  --slate: #526860;
+  --border-subtle: rgba(45, 104, 100, 0.25);
+  --border-gold: rgba(158, 117, 20, 0.45);
+  --shadow-strong: rgba(22, 40, 34, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Tajawal', sans-serif;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-dark);
+  color: var(--mist);
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  transition: background-color 0.35s ease, color 0.35s ease;
+  background-image:
+    radial-gradient(circle at 20% 20%, var(--bg-grad-1) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, var(--bg-grad-2) 0%, transparent 45%);
+}
+
+.stars-bg {
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 15% 25%, rgba(214, 174, 66, 0.45) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 45% 65%, rgba(233, 232, 221, 0.3) 50%, transparent 100%),
+    radial-gradient(1px 1px at 75% 15%, rgba(66, 125, 121, 0.5) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 85% 75%, rgba(214, 174, 66, 0.35) 50%, transparent 100%),
+    radial-gradient(1px 1px at 30% 85%, rgba(233, 232, 221, 0.25) 50%, transparent 100%);
+  background-size: 320px 320px;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.35s ease;
+}
+
+body.light-mode .stars-bg {
+  opacity: 0.25;
+}
+
+/* ================= شاشة تسجيل الدخول ================= */
+.login-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--login-bg);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.login-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  background: var(--login-card-bg);
+  border: 1px solid var(--border-gold);
+  border-radius: 26px;
+  padding: 32px 26px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px var(--shadow-strong);
+  text-align: center;
+  animation: fadeIn 0.4s ease;
+}
+
+.login-logo-wrap {
+  background: #f3efe4;
+  border-radius: 20px;
+  padding: 14px 20px 10px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  border: 2px solid var(--gold);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+}
+
+.login-card h2 {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.login-card p.login-sub {
+  font-size: 13px;
+  color: var(--slate);
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+
+.theme-toggle-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.theme-opt-btn {
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  color: var(--slate);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.theme-opt-btn.active {
+  background: var(--emerald-mid);
+  color: #f7f4ed;
+  border-color: var(--gold);
+}
+
+.home-logo-badge {
+  background: #f3efe4;
+  border: 1.5px solid var(--gold);
+  border-radius: 16px;
+  padding: 8px 18px 6px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 20px var(--shadow-strong);
+}
+
+.page-view {
+  position: fixed;
+  inset: 0;
+  bottom: 78px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 28px 24px 48px;
+  z-index: 5;
+  animation: fadeIn 0.3s ease;
+}
+
+.page-view.active {
+  display: flex;
+}
+
+#page-city {
+  bottom: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.bottom-dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 74px;
+  background: var(--dock-bg);
+  backdrop-filter: blur(15px);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  z-index: 100;
+}
+
+.dock-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--slate);
+  padding: 10px 22px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.dock-btn:hover {
+  color: var(--mist);
+  background: rgba(26, 71, 58, 0.18);
+}
+
+.dock-btn.active {
+  background: var(--emerald-mid);
+  color: #f3efe4;
+  border-color: var(--border-gold);
+  box-shadow: 0 4px 15px var(--shadow-strong);
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 42px;
+  margin-top: 6px;
+  z-index: 6;
+}
+
+.page-header h1 {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.page-header p {
+  font-size: 14px;
+  color: var(--slate);
+  line-height: 1.6;
+}
+
+.orbit-wrapper {
+  position: relative;
+  width: 540px;
+  height: 540px;
+  min-width: 540px;
+  min-height: 540px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 24px auto 32px;
+  flex-shrink: 0;
+}
+
+.orbit-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  pointer-events: none;
+}
+
+.orbit-ring.outer { width: 450px; height: 450px; }
+.orbit-ring.inner { width: 225px; height: 225px; border-color: var(--border-gold); }
+
+.orbit-center {
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--emerald-dark) 0%, var(--bg-dark) 100%);
+  border: 1.5px solid var(--border-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  cursor: pointer;
+  box-shadow: 0 0 35px var(--shadow-strong);
+  transition: transform 0.3s;
+}
+
+.orbit-center:hover {
+  transform: scale(1.05);
+}
+
+.orbit-center .count {
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.orbit-center .label {
+  font-size: 13px;
+  color: var(--slate);
+  margin-top: 6px;
+}
+
+.orbit-node {
+  position: absolute;
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  z-index: 4;
+  transition: transform 0.25s;
+}
+
+.orbit-node:hover {
+  transform: scale(1.1);
+}
+
+.node-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--emerald-dark);
+  border: 2px solid var(--petrol);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 6px 15px var(--shadow-strong);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.orbit-node:hover .node-circle {
+  border-color: var(--gold);
+}
+
+.node-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.node-title {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mist);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.container-box {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.emerald-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 24px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px var(--shadow-strong);
+}
+
+.form-group {
+  margin-bottom: 16px;
+  text-align: right;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  color: var(--slate);
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.emerald-input {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 13px 16px;
+  color: var(--mist);
+  font-size: 14px;
+  outline: none;
+  transition: border 0.3s;
+  user-select: text;
+}
+
+.emerald-input:focus {
+  border-color: var(--gold);
+}
+
+.btn-gold {
+  width: 100%;
+  background: var(--gold-gradient);
+  color: #08110e;
+  border: none;
+  padding: 13px;
+  border-radius: 25px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 15px rgba(214, 174, 66, 0.25);
+}
+
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(214, 174, 66, 0.4);
+}
+
+.btn-outline {
+  width: 100%;
+  background: var(--emerald-dark);
+  color: var(--mist);
+  border: 1px solid var(--border-subtle);
+  padding: 13px;
+  border-radius: 25px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-outline:hover {
+  border-color: var(--gold);
+}
+
+.empty-banner {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  color: var(--slate);
+  font-size: 14px;
+}
+
+.station-item {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 16px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.station-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.station-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  overflow: hidden;
+  background: var(--emerald-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.station-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.station-text h3 {
+  font-size: 16px;
+  color: var(--mist);
+  margin-bottom: 4px;
+}
+
+.station-text span {
+  font-size: 12px;
+  color: var(--slate);
+}
+
+.station-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-pill-sm {
+  background: var(--emerald-dark);
+  border: 1px solid var(--border-subtle);
+  color: var(--mist);
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-pill-sm:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.ai-verse-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border-gold);
+  border-right: 4px solid var(--gold);
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 12px;
+  margin-bottom: 16px;
+}
+
+.ai-verse-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1.9;
+  text-align: center;
+}
+
+.ai-verse-meta {
+  font-size: 11px;
+  color: var(--slate);
+  text-align: center;
+  margin-top: 6px;
+}
+
+.memory-verse-quote {
+  background: rgba(214, 174, 66, 0.1);
+  border-right: 3px solid var(--gold);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1.7;
+}
+
+#canvas-container {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: grab;
+}
+
+.city-hud-top {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  left: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.glass-green {
+  background: var(--panel-bg);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 25px var(--shadow-strong);
+  pointer-events: auto;
+}
+
+.brand-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 18px;
+}
+
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #f3efe4;
+  border: 1.5px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.styles-pill {
+  display: flex;
+  padding: 5px;
+  border-radius: 25px;
+  gap: 6px;
+}
+
+.style-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--mist);
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.style-tab.active {
+  background: rgba(43, 110, 91, 0.35);
+  color: var(--gold);
+  border-color: var(--petrol);
+}
+
+.city-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.search-pill input {
+  padding: 10px 18px;
+  border-radius: 22px;
+  border: 1px solid var(--border-subtle);
+  background: var(--panel-bg);
+  color: var(--mist);
+  font-size: 12px;
+  width: 210px;
+  outline: none;
+  user-select: text;
+}
+
+.city-tip {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel-bg);
+  border: 1px solid var(--border-subtle);
+  padding: 7px 22px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--slate);
+  z-index: 15;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.building-entry-box {
+  position: fixed;
+  top: 128px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 22px;
+  border-radius: 20px;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  z-index: 25;
+  border-color: var(--border-gold);
+  animation: fadeIn 0.25s ease;
+}
+
+.building-entry-box.visible {
+  display: flex;
+}
+
+.building-entry-info h4 {
+  font-size: 14px;
+  color: var(--gold);
+  font-weight: 800;
+}
+
+.building-entry-info span {
+  font-size: 11px;
+  color: var(--slate);
+}
+
+.kenya-box {
+  position: fixed;
+  bottom: 98px;
+  left: 22px;
+  width: 320px;
+  padding: 18px;
+  border-radius: 20px;
+  z-index: 20;
+}
+
+.poetry-box {
+  background: var(--input-bg);
+  border-right: 3px solid var(--gold);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.75;
+  margin-top: 12px;
+}
+
+.districts-box {
+  position: fixed;
+  bottom: 98px;
+  right: 22px;
+  width: 320px;
+  padding: 18px;
+  border-radius: 20px;
+  z-index: 20;
+}
+
+.districts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dist-card {
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: 0.2s;
+}
+
+.dist-card.selected {
+  background: rgba(214, 174, 66, 0.16);
+  border-color: var(--gold);
+}
+
+.city-bottom-nav {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 28px;
+  z-index: 30;
+}
+
+.city-nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--slate);
+  padding: 9px 18px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.city-nav-btn.active {
+  color: var(--gold);
+  background: rgba(214, 174, 66, 0.14);
+  border-color: var(--border-gold);
+}
+
+.city-cta-btn {
+  background: var(--gold-gradient);
+  color: #08110e;
+  border: none;
+  padding: 10px 22px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(214, 174, 66, 0.35);
+}
+
+.building-interior-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--interior-bg);
+  backdrop-filter: blur(18px);
+  z-index: 150;
+  display: none;
+  flex-direction: column;
+  padding: 28px 24px;
+  overflow-y: auto;
+  animation: fadeIn 0.35s ease;
+}
+
+.building-interior-overlay.open {
+  display: flex;
+}
+
+.interior-header {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto 24px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 16px;
+}
+
+.interior-title h2 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.interior-title p {
+  font-size: 13px;
+  color: var(--slate);
+  margin-top: 4px;
+}
+
+.interior-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.interior-grid {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 18px;
+}
+
+.memory-room-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.25s, border-color 0.25s;
+  overflow: hidden;
+}
+
+.memory-room-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold);
+}
+
+.memory-room-card img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+}
+
+.memory-room-card .tag {
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.memory-room-card h3 {
+  font-size: 17px;
+  color: var(--mist);
+}
+
+.memory-room-card p {
+  font-size: 13px;
+  color: var(--slate);
+  line-height: 1.6;
+}
+
+.memory-room-card .date {
+  font-size: 11px;
+  color: var(--petrol);
+  margin-top: auto;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  overflow-y: auto;
+  padding: 18px;
+}
+
+.modal-backdrop.open { display: flex; }
+
+@media (max-width: 900px) {
+  .styles-pill, .kenya-box, .districts-box { display: none; }
+  .orbit-wrapper {
+    width: 360px;
+    height: 360px;
+    min-width: 360px;
+    min-height: 360px;
+    margin-top: 16px;
+    transform: scale(0.84);
+  }
+  .orbit-ring.outer { width: 310px; height: 310px; }
+  .orbit-ring.inner { width: 165px; height: 165px; }
+  .dock-btn { padding: 8px 12px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="stars-bg"></div>
+
+<!-- ================= شاشة تسجيل الدخول ================= -->
+<div class="login-screen" id="login-screen">
+  <div class="login-card">
+    <div class="login-logo-wrap">
+      <svg width="140" height="108" viewBox="0 0 220 175" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M52 52 L74 44 L74 102 L52 110 Z" stroke="#18382F" stroke-width="5.5" stroke-linejoin="round" fill="none"/>
+        <path d="M74 44 L86 40 L86 98 L74 102 Z" fill="#D2AC58"/>
+        <path d="M148 45 L170 53 L170 110 L148 102 Z" stroke="#18382F" stroke-width="5.5" stroke-linejoin="round" fill="none"/>
+        <path d="M92 26 L142 42 L142 118 L92 102 Z" fill="#F3EFE4" stroke="#18382F" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M92 50 C112 56 122 68 122 86 L122 111 L92 102 Z" fill="#18382F"/>
+        <path d="M107 73 Q109 79 115 81 Q109 83 107 89 Q105 83 99 81 Q105 79 107 73 Z" fill="#D2AC58"/>
+        <text x="110" y="143" text-anchor="middle" fill="#18382F" font-family="Tajawal, sans-serif" font-weight="900" font-size="18.5" letter-spacing="1.5">MEMORY CITY</text>
+        <text x="110" y="164" text-anchor="middle" fill="#18382F" font-family="Tajawal, sans-serif" font-weight="800" font-size="15.5">مدينة الذكريات</text>
+      </svg>
+    </div>
+    <h2>بوابة الدخول إلى مدينتك</h2>
+    <p class="login-sub">سجّل دخولك بالاسم وسنة الميلاد لتشييد عالمك الخاص</p>
+
+    <div class="theme-toggle-row">
+      <button type="button" class="theme-opt-btn active" data-mode="dark" onclick="setThemeMode('dark')">الوضع الداكن</button>
+      <button type="button" class="theme-opt-btn" data-mode="light" onclick="setThemeMode('light')">الوضع الفاتح</button>
+    </div>
+
+    <form onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>الاسم</label>
+        <input type="text" id="login-name-input" class="emerald-input" placeholder="مثال: عبدالعزيز" required>
+      </div>
+      <div class="form-group">
+        <label>سنة الميلاد</label>
+        <input type="number" id="login-year-input" class="emerald-input" placeholder="مثال: 2000" min="1920" max="2026" required>
+      </div>
+      <button type="submit" class="btn-gold" style="margin-top: 6px;">دخول إلى مدينة الذكريات</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= الصفحة الرئيسية 1 ================= -->
+<section id="page-home" class="page-view active">
+  <div class="page-header">
+    <div class="home-logo-badge" onclick="navigateTo('page-city')" style="cursor: pointer;" title="افتح المدينة ثلاثية الأبعاد">
+      <svg width="96" height="76" viewBox="0 0 220 175" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M52 52 L74 44 L74 102 L52 110 Z" stroke="#18382F" stroke-width="5.5" stroke-linejoin="round" fill="none"/>
+        <path d="M74 44 L86 40 L86 98 L74 102 Z" fill="#D2AC58"/>
+        <path d="M148 45 L170 53 L170 110 L148 102 Z" stroke="#18382F" stroke-width="5.5" stroke-linejoin="round" fill="none"/>
+        <path d="M92 26 L142 42 L142 118 L92 102 Z" fill="#F3EFE4" stroke="#18382F" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M92 50 C112 56 122 68 122 86 L122 111 L92 102 Z" fill="#18382F"/>
+        <path d="M107 73 Q109 79 115 81 Q109 83 107 89 Q105 83 99 81 Q105 79 107 73 Z" fill="#D2AC58"/>
+        <text x="110" y="143" text-anchor="middle" fill="#18382F" font-family="Tajawal, sans-serif" font-weight="900" font-size="18.5" letter-spacing="1.5">MEMORY CITY</text>
+        <text x="110" y="164" text-anchor="middle" fill="#18382F" font-family="Tajawal, sans-serif" font-weight="800" font-size="15.5">مدينة الذكريات</text>
+      </svg>
+    </div>
+    <h1 id="home-greeting">مرحباً عزوز</h1>
+    <p id="home-subtitle">26 عاماً من الحكايات • مدينتك ما زالت هادئة</p>
+  </div>
+  <div class="orbit-wrapper" id="orbit-container">
+    <div class="orbit-ring outer"></div>
+    <div class="orbit-ring inner"></div>
+    <div class="orbit-center" onclick="navigateTo('page-city')" title="اضغط لفتح المدينة ثلاثية الأبعاد">
+      <span class="count" id="total-memories-count">0</span>
+      <span class="label">ذكرى</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= صفحة الشعب 2 ================= -->
+<section id="page-people" class="page-view">
+  <div class="page-header">
+    <h1>الشعب</h1>
+    <p>الأشخاص المرتبطون بذكرياتك</p>
+  </div>
+  <div class="container-box" style="align-items: center;">
+    <button class="btn-gold" style="width: auto; padding: 12px 36px;" onclick="openPersonModal()">+ إضافة شخص</button>
+    <div id="people-list" style="width: 100%; display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+      <div class="empty-banner">لم تضف أحداً بعد. أضف من تحب ليظهروا في ذكرياتك.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= صفحة المحطات 3 ================= -->
+<section id="page-stations" class="page-view">
+  <div class="page-header">
+    <h1>المحطات</h1>
+    <p>عُقد مدينتك بمشاهدها الفنية وصورها</p>
+  </div>
+  <div class="container-box">
+    <div class="emerald-card">
+      <div class="form-group">
+        <label>محطة جديدة</label>
+        <input type="text" id="new-station-name" class="emerald-input" placeholder="مثال: العمل أو السفر">
+      </div>
+      <div class="form-group">
+        <input type="file" id="new-station-file" accept="image/*" style="display: none;" onchange="previewStationFile(this)">
+        <button class="btn-outline" id="station-file-btn" onclick="document.getElementById('new-station-file').click()">
+          اختيار صورة المحطة من الألبوم
+        </button>
+      </div>
+      <button class="btn-gold" onclick="addNewStation()">إضافة المحطة</button>
+    </div>
+    <div id="stations-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+  </div>
+</section>
+
+<!-- ================= صفحة الأرشيف 4 ================= -->
+<section id="page-archive" class="page-view">
+  <div class="page-header">
+    <h1>الأرشيف</h1>
+    <p>ابحث بكلمة أو مكان أو اسم أو استعرض الشرائح</p>
+  </div>
+  <div class="container-box">
+    <input type="text" id="archive-search" class="emerald-input" placeholder="ابحث عن ذكرى، مكان، أو شخص" onkeyup="renderArchive()">
+    <div id="archive-list" style="display: flex; flex-direction: column; gap: 12px;">
+      <div class="empty-banner">الأرشيف فارغ. أضف أول ذكرى لتبدأ شرائحك.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= صفحة الإعدادات 5 ================= -->
+<section id="page-settings" class="page-view">
+  <div class="page-header">
+    <h1>الإعدادات</h1>
+  </div>
+  <div class="container-box">
+    <div class="emerald-card">
+      <div class="form-group">
+        <label>الاسم</label>
+        <input type="text" id="setting-name" class="emerald-input" value="عزوز">
+      </div>
+      <div class="form-group">
+        <label>سنة الميلاد</label>
+        <input type="number" id="setting-year" class="emerald-input" value="2000">
+      </div>
+      <div class="form-group">
+        <label>مفتاح Gemini API (اختياري - لقراءة الصورة وتوليد بيت للمستخدم)</label>
+        <input type="password" id="setting-gemini-key" class="emerald-input" placeholder="اتركه فارغاً للتركيب التلقائي من الديوان">
+      </div>
+      <div class="settings-grid-2">
+        <button class="btn-gold" onclick="saveSettings()">حفظ التعديلات</button>
+        <button class="btn-outline" onclick="openLoginScreen()">تسجيل خروج / تبديل المستخدم</button>
+      </div>
+    </div>
+
+    <!-- مظهر الموقع: داكن أو فاتح -->
+    <div class="emerald-card">
+      <label style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 12px;">مظهر الموقع</label>
+      <div class="theme-toggle-row" style="margin-bottom: 0;">
+        <button type="button" class="theme-opt-btn active" data-mode="dark" onclick="setThemeMode('dark')">الوضع الداكن</button>
+        <button type="button" class="theme-opt-btn" data-mode="light" onclick="setThemeMode('light')">الوضع الفاتح</button>
+      </div>
+    </div>
+
+    <div class="emerald-card">
+      <label style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 14px;">خلفية الموقع</label>
+      <div class="settings-grid-2">
+        <input type="file" id="bg-file-input" accept="image/*" style="display: none;" onchange="changeCustomBackground(this)">
+        <button class="btn-outline" onclick="document.getElementById('bg-file-input').click()">اختيار خلفية من الألبوم</button>
+        <button class="btn-outline" onclick="resetBackground()">الخلفية الافتراضية</button>
+      </div>
+    </div>
+
+    <div class="settings-grid-2">
+      <button class="btn-outline" onclick="exportData()">تصدير البيانات</button>
+      <button class="btn-outline" style="border-color: rgba(194, 124, 76, 0.5); color: #e5a375;" onclick="clearAllData()">حذف كل البيانات</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= صفحة المدينة ثلاثية الأبعاد 6 ================= -->
+<section id="page-city" class="page-view">
+  <div id="canvas-container"></div>
+  <div class="city-hud-top">
+    <div class="glass-green brand-pill">
+      <div class="brand-logo" title="Memory City">
+        <svg width="32" height="32" viewBox="42 20 136 105" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M52 52 L74 44 L74 102 L52 110 Z" stroke="#18382F" stroke-width="6.5" stroke-linejoin="round" fill="none"/>
+          <path d="M74 44 L86 40 L86 98 L74 102 Z" fill="#D2AC58"/>
+          <path d="M148 45 L170 53 L170 110 L148 102 Z" stroke="#18382F" stroke-width="6.5" stroke-linejoin="round" fill="none"/>
+          <path d="M92 26 L142 42 L142 118 L92 102 Z" fill="#F3EFE4" stroke="#18382F" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M92 50 C112 56 122 68 122 86 L122 111 L92 102 Z" fill="#18382F"/>
+          <path d="M107 73 Q109 79 115 81 Q109 83 107 89 Q105 83 99 81 Q105 79 107 73 Z" fill="#D2AC58"/>
+        </svg>
+      </div>
+      <div>
+        <h2 style="font-size: 16px; font-weight: 800; color: var(--mist);">مدينة الذكريات</h2>
+        <p style="font-size: 10px; color: var(--slate);">MEMORY CITY • نسيج عمراني مترابط</p>
+      </div>
+    </div>
+
+    <div class="glass-green styles-pill">
+      <button class="style-tab active" onclick="setArchStyle('japanese', this)">الطراز الياباني</button>
+      <button class="style-tab" onclick="setArchStyle('chinese', this)">الطراز الصيني</button>
+      <button class="style-tab" onclick="setArchStyle('ottoman', this)">الطراز العثماني</button>
+      <button class="style-tab" onclick="setArchStyle('abbasid', this)">الطراز العباسي</button>
+      <button class="style-tab" onclick="setArchStyle('umayyad', this)">الطراز الأموي</button>
+      <button class="style-tab" onclick="setArchStyle('modern', this)">الزجاجي الحديث</button>
+    </div>
+
+    <div class="city-top-controls">
+      <button type="button" class="btn-pill-sm" id="city-theme-btn" onclick="toggleThemeMode()">الوضع الفاتح</button>
+      <div class="search-pill">
+        <input type="text" placeholder="ابحث عن حي، شارع، أو ذكرى ...">
+      </div>
+    </div>
+  </div>
+
+  <div class="city-tip">
+    اضغط على أي مبنى لتكبيره وفتح خانة الدخول إليه، أو اضغط على أرض فارغة لتشييد مبنى جديد
+  </div>
+
+  <div class="glass-green building-entry-box" id="building-entry-box">
+    <div class="building-entry-info">
+      <h4 id="entry-box-title">صرح الذكريات</h4>
+      <span id="entry-box-sub">تم تكبير المبنى • جاهز للدخول</span>
+    </div>
+    <button class="btn-gold" style="width: auto; padding: 8px 18px; font-size: 12px;" onclick="enterSelectedBuilding()">دخول المبنى</button>
+    <button class="btn-pill-sm" onclick="upgradeSelectedBuilding()">+ طابق</button>
+  </div>
+
+  <div class="glass-green kenya-box">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h3 style="font-size: 16px; font-weight: 800;">كينيا AI</h3>
+      <span style="font-size: 10px; color: var(--gold); border: 1px solid var(--gold); padding: 2px 8px; border-radius: 10px;">مساعد الذكريات والرحلات</span>
+    </div>
+    <div style="font-size: 12px; color: var(--copper); font-weight: 700; margin-top: 8px;" id="city-sector-label">ساحة الوسط</div>
+    <div class="poetry-box">
+      <div style="font-size: 10px; color: var(--petrol); font-weight: 800; margin-bottom: 4px;">الطراز العمراني • نبض المكان</div>
+      تُشيد في المدى صروح حكايتنا،
+      <br>بكل طراز يروي مجد مسيرتنا..
+      <br>اضغط على أي صرح أو أضف ذكراك،
+      <br>لتنسج شعراً يخلد نبض رؤيتنا
+    </div>
+  </div>
+
+  <div class="glass-green districts-box">
+    <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700;">
+      <span>اختر حي الذكرى للتشييد</span>
+      <span style="color: var(--gold);" id="city-count-label">8 صرحاً متصلاً</span>
+    </div>
+    <div class="districts-grid">
+      <div class="dist-card selected" onclick="selectCitySector('حي البدايات', this)">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--gold);"></span>
+        <div>
+          <h4 style="font-size: 12px;">حي البدايات</h4>
+          <span style="font-size: 10px; color: var(--slate);">الطفولة والنشأة</span>
+        </div>
+      </div>
+      <div class="dist-card" onclick="selectCitySector('حي الآفاق', this)">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--copper);"></span>
+        <div>
+          <h4 style="font-size: 12px;">حي الآفاق</h4>
+          <span style="font-size: 10px; color: var(--slate);">الرحلات وكينيا</span>
+        </div>
+      </div>
+      <div class="dist-card" onclick="selectCitySector('حي الجذور', this)">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--petrol);"></span>
+        <div>
+          <h4 style="font-size: 12px;">حي الجذور</h4>
+          <span style="font-size: 10px; color: var(--slate);">العائلة والرفاق</span>
+        </div>
+      </div>
+      <div class="dist-card" onclick="selectCitySector('حي القمم', this)">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--slate);"></span>
+        <div>
+          <h4 style="font-size: 12px;">حي القمم</h4>
+          <span style="font-size: 10px; color: var(--slate);">العلم والإنجاز</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-green city-bottom-nav">
+    <button class="city-nav-btn" onclick="navigateTo('page-archive')">سجل الصروح</button>
+    <button class="city-nav-btn" onclick="navigateTo('page-stations')">معالم الرحلات</button>
+    <button class="city-cta-btn" onclick="openMemoryModal()">+ شيد ذكرى</button>
+    <button class="city-nav-btn" onclick="navigateTo('page-home')">المدار الرئيسي</button>
+    <button class="city-nav-btn active">خريطة المدينة</button>
+  </div>
+</section>
+
+<!-- ================= شاشة الدخول إلى داخل المبنى ================= -->
+<div class="building-interior-overlay" id="building-interior">
+  <div class="interior-header">
+    <div class="interior-title">
+      <h2 id="interior-building-name">صرح الذكريات</h2>
+      <p id="interior-building-meta">الطوابق: 1 • الذكريات المحفوظة: 0</p>
+    </div>
+    <div class="interior-actions">
+      <button class="btn-pill-sm" onclick="upgradeSelectedBuilding()">رفع طابق للصرح</button>
+      <button class="btn-gold" style="width: auto; padding: 8px 20px; font-size: 13px;" onclick="openMemoryModal(selectedBuildingCell ? selectedBuildingCell.stationName : null)">+ أضف ذكرى وصورة</button>
+      <button class="btn-outline" style="width: auto; padding: 8px 18px; font-size: 13px;" onclick="closeBuildingInterior()">خروج للمدينة</button>
+    </div>
+  </div>
+  <div class="interior-grid" id="interior-memories-grid"></div>
+</div>
+
+<!-- ================= الشريط السفلي الرئيسي ================= -->
+<nav class="bottom-dock" id="main-dock">
+  <button class="dock-btn active" data-target="page-home" onclick="navigateTo('page-home', this)">الرئيسية</button>
+  <button class="dock-btn" data-target="page-people" onclick="navigateTo('page-people', this)">الشعب</button>
+  <button class="dock-btn" data-target="page-stations" onclick="navigateTo('page-stations', this)">المحطات</button>
+  <button class="dock-btn" data-target="page-archive" onclick="navigateTo('page-archive', this)">الأرشيف</button>
+  <button class="dock-btn" data-target="page-settings" onclick="navigateTo('page-settings', this)">الإعدادات</button>
+</nav>
+
+<!-- ================= نافذة إضافة شخص ================= -->
+<div class="modal-backdrop" id="person-modal">
+  <div class="emerald-card" style="width: 90%; max-width: 420px;">
+    <h3 style="color: var(--gold); margin-bottom: 16px;">إضافة شخص جديد</h3>
+    <div class="form-group">
+      <label>الاسم</label>
+      <input type="text" id="person-name-input" class="emerald-input" placeholder="مثال: خالد، الوالد">
+    </div>
+    <div class="form-group">
+      <label>الوصف أو صلة القرابة</label>
+      <input type="text" id="person-rel-input" class="emerald-input" placeholder="مثال: رفيق الدرب">
+    </div>
+    <div class="settings-grid-2">
+      <button class="btn-gold" onclick="savePerson()">حفظ</button>
+      <button class="btn-outline" onclick="closePersonModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= نافذة إضافة ذكرى ================= -->
+<div class="modal-backdrop" id="memory-modal">
+  <div class="emerald-card" style="width: 90%; max-width: 480px;">
+    <h3 style="color: var(--gold); margin-bottom: 14px;">تشييد ذكرى جديدة</h3>
+    <div class="form-group">
+      <label>عنوان الذكرى</label>
+      <input type="text" id="mem-title-input" class="emerald-input" placeholder="مثال: يوم كنت صغير ألعب كورة">
+    </div>
+    <div class="form-group">
+      <label>المحطة / الصرح</label>
+      <select id="mem-station-select" class="emerald-input"></select>
+    </div>
+    <div class="form-group">
+      <label>صورة الذكرى</label>
+      <input type="file" id="mem-image-input" accept="image/*" style="display: none;" onchange="previewMemoryImage(this)">
+      <button type="button" class="btn-outline" id="mem-image-btn" onclick="document.getElementById('mem-image-input').click()">
+        إرفاق صورة من الجهاز
+      </button>
+    </div>
+    <div class="form-group">
+      <label>وصف اللحظة</label>
+      <input type="text" id="mem-desc-input" class="emerald-input" oninput="refreshMomentVersePreview()" placeholder="مثال: ولد صغير يلعب كورة في الحارة ...">
+    </div>
+    <div class="ai-verse-box" id="ai-verse-preview-box">
+      <div class="ai-verse-text" id="ai-verse-text">يا ركضة الكرة في صبح الصبا مرحاً • كم أنبتت في فؤاد الطفل أفراحاً</div>
+      <div class="ai-verse-meta" id="ai-verse-meta">بيت خفيف مركب للمستخدم من شذرات الديوان</div>
+      <div style="margin-top: 10px; text-align: center;">
+        <button type="button" class="btn-pill-sm" onclick="composeMomentVerse(true)">تغيير البيت</button>
+      </div>
+    </div>
+    <div class="settings-grid-2">
+      <button class="btn-gold" onclick="saveMemory()">تشييد وحفظ</button>
+      <button class="btn-outline" onclick="closeMemoryModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const appState = {
+  userName: 'عزوز',
+  birthYear: 2000,
+  geminiApiKey: '',
+  themeMode: 'dark',
+  stations: [
+    { id: 1, name: 'الطفولة', count: 0, icon: '01', color: '#D6AE42' },
+    { id: 2, name: 'المدرسة', count: 0, icon: '02', color: '#427D79' },
+    { id: 3, name: 'الجامعة', count: 0, icon: '03', color: '#C27C4C' },
+    { id: 4, name: 'الأصدقاء', count: 0, icon: '04', color: '#2b6e5b' },
+    { id: 5, name: 'السفر', count: 0, icon: '05', color: '#64758B' },
+    { id: 6, name: 'العمل', count: 0, icon: '06', color: '#D6AE42' },
+    { id: 7, name: 'العائلة', count: 0, icon: '07', color: '#C27C4C' },
+    { id: 8, name: 'لحظات خاصة', count: 0, icon: '08', color: '#427D79' },
+    { id: 9, name: 'الأحلام', count: 0, icon: '09', color: '#2b6e5b' },
+    { id: 10, name: 'الأرشيف', count: 0, icon: '10', color: '#64758B' }
+  ],
+  people: [],
+  memories: []
+};
+
+let updateCitySceneThemeFn = null;
+
+/* ================= إدارة الوضع الداكن / الفاتح ================= */
+function setThemeMode(mode) {
+  appState.themeMode = mode === 'light' ? 'light' : 'dark';
+  if (appState.themeMode === 'light') {
+    document.body.classList.add('light-mode');
+  } else {
+    document.body.classList.remove('light-mode');
+  }
+
+  document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === appState.themeMode);
+  });
+
+  const cityThemeBtn = document.getElementById('city-theme-btn');
+  if (cityThemeBtn) {
+    cityThemeBtn.innerText = appState.themeMode === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح';
+  }
+
+  localStorage.setItem('memory_city_mode', appState.themeMode);
+
+  if (typeof updateCitySceneThemeFn === 'function') {
+    updateCitySceneThemeFn(appState.themeMode);
+  }
+}
+
+function toggleThemeMode() {
+  setThemeMode(appState.themeMode === 'dark' ? 'light' : 'dark');
+}
+
+function loadSavedThemeMode() {
+  const savedMode = localStorage.getItem('memory_city_mode');
+  setThemeMode(savedMode === 'light' ? 'light' : 'dark');
+}
+
+/* ================= إدارة تسجيل الدخول ================= */
+function applyUserProfile(name, year) {
+  appState.userName = name;
+  appState.birthYear = year;
+  const age = Math.max(1, 2026 - year);
+  document.getElementById('home-greeting').innerText = `مرحباً ${name}`;
+  document.getElementById('home-subtitle').innerText = `${age} عاماً من الحكايات • مدينتك ما زالت هادئة`;
+  document.getElementById('setting-name').value = name;
+  document.getElementById('setting-year').value = year;
+}
+
+function handleLogin(event) {
+  event.preventDefault();
+  const nameVal = document.getElementById('login-name-input').value.trim();
+  const yearVal = parseInt(document.getElementById('login-year-input').value, 10);
+  if (!nameVal || !yearVal || yearVal < 1920 || yearVal > 2026) return;
+  applyUserProfile(nameVal, yearVal);
+  localStorage.setItem('memory_city_user', JSON.stringify({ name: nameVal, year: yearVal }));
+  document.getElementById('login-screen').classList.add('hidden');
+}
+
+function openLoginScreen() {
+  document.getElementById('login-name-input').value = '';
+  document.getElementById('login-year-input').value = '';
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+
+function initLoginFirst() {
+  document.getElementById('login-name-input').value = '';
+  document.getElementById('login-year-input').value = '';
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+
+/* ================= توليد أبيات الديوان ================= */
+const diwanFragments = {
+  playAndYouth: {
+    first: [
+      "يا ركضة الكرة في صبح الصبا مرحاً",
+      "يا بسمة الطفل في أيامنا الأول",
+      "يا لهفة اللعب في حي الصبا جذلاً"
+    ],
+    second: [
+      "كم أنبتت في فؤاد الطفل أفراحاً",
+      "فيها نقاء الصبا واللطف والأمل",
+      "تبقى لطيفة ذكرى في مدى العمر"
+    ]
+  },
+  travelAndJoy: {
+    first: [
+      "يا بهجة السفر إذ تزهو بنا الطُّرُقُ",
+      "يا نسمة البعد كم تحلو بها الصُّورُ"
+    ],
+    second: [
+      "في كل خطوة شوق يورق الألقُ",
+      "وتحفظ الروح ما قد خطَّهُ السَّفَرُ"
+    ]
+  },
+  generalLight: {
+    first: [
+      "يا لحظة سكنت في القلب صافيةً",
+      "يا صورة حملت من طيبها أثراً",
+      "يا خاطر الشوق في أفياء ذاكرتي"
+    ],
+    second: [
+      "تهدي إلى النفس الطافاً وأنواراً",
+      "يبقى لها في حنايا الروح تذكاراً",
+      "كم زان بهجتها لطف إذا ذُكِرا"
+    ]
+  }
+};
+
+let currentComposedVerse = "";
+let verseShuffleOffset = 0;
+
+function buildLocalUserVerse(descText, hasImage, shuffleStep = 0) {
+  const text = (descText || "").trim();
+  const isPlay = /كورة|كرة|لعب|صغير|طفل|حارة|ملعب|جري|ركض/.test(text);
+  const isTravel = /سفر|رحلة|طريق|بحر|جبل|مطر|كينيا|طائف/.test(text);
+  const pool = isPlay
+    ? diwanFragments.playAndYouth
+    : (isTravel ? diwanFragments.travelAndJoy : diwanFragments.generalLight);
+  const seed = text.length + (hasImage ? 3 : 0) + shuffleStep;
+  const s1 = pool.first[seed % pool.first.length];
+  const s2 = pool.second[(seed + 1) % pool.second.length];
+  return `${s1} • ${s2}`;
+}
+
+async function composeMomentVerse(forceShuffle = false) {
+  if (forceShuffle) verseShuffleOffset++;
+  const desc = document.getElementById('mem-desc-input').value.trim();
+  const title = document.getElementById('mem-title-input').value.trim();
+  const combinedDesc = [title, desc].filter(Boolean).join(" - ");
+  const verseEl = document.getElementById('ai-verse-text');
+  const metaEl = document.getElementById('ai-verse-meta');
+  const localFallback = buildLocalUserVerse(combinedDesc, Boolean(tempMemoryImage), verseShuffleOffset);
+  currentComposedVerse = localFallback;
+  verseEl.innerText = localFallback;
+  metaEl.innerText = "بيت خفيف مركب للمستخدم من شذرات الديوان";
+
+  const apiKey = (appState.geminiApiKey || "").trim();
+  if (!apiKey) return;
+
+  metaEl.innerText = "جاري صياغة بيت لطيف للمستخدم...";
+  try {
+    const parts = [
+      {
+        text: `اكتب للمستخدم فقط بيت شعر عربياً واحداً خفيفاً ولطيفاً وقصيراً يصف لحظته من صورته ووصفه التالي: "${combinedDesc || "لحظة جميلة من صورة"}". استلهم روح ومفردات خفيفة لتركيب بيت خاص بالمستخدم نفسه. لا تكتب شرحاً أو مقدمات أو اسم شاعر.`
+      }
+    ];
+    if (tempMemoryImage && tempMemoryImage.startsWith("data:")) {
+      const [header, b64] = tempMemoryImage.split(",");
+      const mimeMatch = header.match(/data:(.*?);base64/);
+      if (b64 && mimeMatch) {
+        parts.push({
+          inlineData: { mimeType: mimeMatch[1], data: b64 }
+        });
+      }
+    }
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts }] })
+      }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const aiLine = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (aiLine) {
+        currentComposedVerse = aiLine;
+        verseEl.innerText = aiLine;
+        metaEl.innerText = "بيت شعر خفيف للمستخدم (AI)";
+      }
+    }
+  } catch (err) {}
+}
+
+function refreshMomentVersePreview() {
+  composeMomentVerse(false);
+}
+
+let selectedBuildingCell = null;
+let cityBuildUpgradeFn = null;
+let cityZoomToCellFn = null;
+let tempMemoryImage = null;
+let cityInitialized = false;
+
+function navigateTo(pageId, btnElement) {
+  document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  const mainDock = document.getElementById('main-dock');
+  if (pageId === 'page-city') {
+    mainDock.style.display = 'none';
+    if (!cityInitialized) init3DCity();
+  } else {
+    mainDock.style.display = 'flex';
+  }
+  document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+  if (btnElement) {
+    btnElement.classList.add('active');
+  } else {
+    const targetBtn = document.querySelector(`.dock-btn[data-target="${pageId}"]`);
+    if (targetBtn) targetBtn.classList.add('active');
+  }
+}
+
+function renderOrbit() {
+  const container = document.getElementById('orbit-container');
+  container.querySelectorAll('.orbit-node').forEach(n => n.remove());
+  const radius = window.innerWidth <= 900 ? 145 : 225;
+  const total = appState.stations.length;
+  appState.stations.forEach((station, index) => {
+    const angle = ((index / total) * 2 * Math.PI) - (Math.PI / 2);
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    const node = document.createElement('div');
+    node.className = 'orbit-node';
+    node.style.transform = `translate(${x}px, ${y}px)`;
+    node.onclick = () => {
+      if (station.name === 'الأرشيف') navigateTo('page-archive');
+      else navigateTo('page-city');
+    };
+    const avatarContent = station.image
+      ? `<img src="${station.image}" alt="${station.name}">`
+      : `<span>${station.icon}</span>`;
+    node.innerHTML = `
+      <div class="node-circle" style="border-color: ${station.color};">${avatarContent}</div>
+      <span class="node-title">${station.name}</span>
+    `;
+    container.appendChild(node);
+  });
+  document.getElementById('total-memories-count').innerText = appState.memories.length;
+}
+
+let tempStationImage = null;
+function previewStationFile(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      tempStationImage = e.target.result;
+      document.getElementById('station-file-btn').innerText = 'تم اختيار الصورة';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function renderStations() {
+  const list = document.getElementById('stations-list');
+  list.innerHTML = '';
+  appState.stations.forEach(st => {
+    if (st.name === 'الأرشيف') return;
+    const item = document.createElement('div');
+    item.className = 'station-item';
+    const thumbHtml = st.image ? `<img src="${st.image}" alt="${st.name}">` : st.icon;
+    item.innerHTML = `
+      <div class="station-info">
+        <div class="station-thumb">${thumbHtml}</div>
+        <div class="station-text">
+          <h3>${st.name}</h3>
+          <span>${st.count} ذكرى</span>
+        </div>
+      </div>
+      <div class="station-actions">
+        <button class="btn-pill-sm" onclick="navigateTo('page-city')">فتح</button>
+        <button class="btn-pill-sm" onclick="changeStationPhoto(${st.id})">تغيير الصورة</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function addNewStation() {
+  const nameInput = document.getElementById('new-station-name');
+  const name = nameInput.value.trim();
+  if (!name) return alert('اكتب اسم المحطة أولاً');
+  appState.stations.splice(appState.stations.length - 1, 0, {
+    id: Date.now(),
+    name,
+    count: 0,
+    icon: name.charAt(0),
+    image: tempStationImage,
+    color: '#D6AE42'
+  });
+  nameInput.value = '';
+  tempStationImage = null;
+  document.getElementById('station-file-btn').innerText = 'اختيار صورة المحطة من الألبوم';
+  renderStations();
+  renderOrbit();
+}
+
+function changeStationPhoto(id) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = e => {
+    if (e.target.files[0]) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const st = appState.stations.find(s => s.id === id);
+        if (st) st.image = ev.target.result;
+        renderStations();
+        renderOrbit();
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    }
+  };
+  input.click();
+}
+
+function openPersonModal() { document.getElementById('person-modal').classList.add('open'); }
+function closePersonModal() { document.getElementById('person-modal').classList.remove('open'); }
+
+function savePerson() {
+  const name = document.getElementById('person-name-input').value.trim();
+  const rel = document.getElementById('person-rel-input').value.trim();
+  if (!name) return;
+  appState.people.push({ name, rel: rel || 'مرتبط بذكرياتك' });
+  document.getElementById('person-name-input').value = '';
+  document.getElementById('person-rel-input').value = '';
+  closePersonModal();
+  renderPeople();
+}
+
+function renderPeople() {
+  const list = document.getElementById('people-list');
+  if (appState.people.length === 0) {
+    list.innerHTML = '<div class="empty-banner">لم تضف أحداً بعد. أضف من تحب ليظهروا في ذكرياتك.</div>';
+    return;
+  }
+  list.innerHTML = appState.people.map(p => `
+    <div class="station-item">
+      <div class="station-info">
+        <div class="station-thumb">${p.name.charAt(0)}</div>
+        <div class="station-text">
+          <h3>${p.name}</h3>
+          <span>${p.rel}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function previewMemoryImage(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      tempMemoryImage = e.target.result;
+      document.getElementById('mem-image-btn').innerText = 'تم إرفاق الصورة';
+      composeMomentVerse(false);
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function openMemoryModal(preselectedStationName = null) {
+  const select = document.getElementById('mem-station-select');
+  const filteredStations = appState.stations.filter(s => s.name !== 'الأرشيف');
+  select.innerHTML = filteredStations.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  if (preselectedStationName) {
+    const match = filteredStations.find(s => s.name === preselectedStationName);
+    if (match) select.value = match.id;
+  }
+  document.getElementById('memory-modal').classList.add('open');
+  composeMomentVerse(false);
+}
+
+function closeMemoryModal() {
+  document.getElementById('memory-modal').classList.remove('open');
+  tempMemoryImage = null;
+  verseShuffleOffset = 0;
+  document.getElementById('mem-image-input').value = '';
+  document.getElementById('mem-image-btn').innerText = 'إرفاق صورة من الجهاز';
+}
+
+function saveMemory() {
+  const title = document.getElementById('mem-title-input').value.trim();
+  const stationId = parseInt(document.getElementById('mem-station-select').value, 10);
+  const desc = document.getElementById('mem-desc-input').value.trim();
+  if (!title) return;
+  const station = appState.stations.find(s => s.id === stationId);
+  if (station) station.count++;
+  const verseToSave = currentComposedVerse || buildLocalUserVerse(desc || title, Boolean(tempMemoryImage), verseShuffleOffset);
+  appState.memories.push({
+    title,
+    stationName: station ? station.name : 'الطفولة',
+    desc: desc || 'ذكرى خالدة في المدينة',
+    verse: verseToSave,
+    image: tempMemoryImage,
+    date: new Date().toLocaleDateString('ar-SA')
+  });
+  document.getElementById('mem-title-input').value = '';
+  document.getElementById('mem-desc-input').value = '';
+  closeMemoryModal();
+  renderStations();
+  renderOrbit();
+  renderArchive();
+  if (document.getElementById('building-interior').classList.contains('open') && selectedBuildingCell) {
+    openBuildingInterior(selectedBuildingCell);
+  }
+}
+
+function renderArchive() {
+  const query = document.getElementById('archive-search').value.trim().toLowerCase();
+  const list = document.getElementById('archive-list');
+  const filtered = appState.memories.filter(m =>
+    m.title.toLowerCase().includes(query) ||
+    m.stationName.toLowerCase().includes(query) ||
+    m.desc.toLowerCase().includes(query) ||
+    (m.verse && m.verse.toLowerCase().includes(query))
+  );
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-banner">الأرشيف فارغ. أضف أول ذكرى لتبدأ شرائحك.</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(m => {
+    const thumbHtml = m.image ? `<img src="${m.image}" alt="${m.title}">` : m.title.charAt(0);
+    return `
+      <div class="station-item">
+        <div class="station-info" style="flex: 1;">
+          <div class="station-thumb">${thumbHtml}</div>
+          <div class="station-text" style="flex: 1;">
+            <h3>${m.title} <span style="font-size: 11px; color: var(--gold);">(${m.stationName})</span></h3>
+            <span>${m.desc} • ${m.date}</span>
+            ${m.verse ? `<div class="memory-verse-quote" style="margin-top: 8px;">${m.verse}</div>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function saveSettings() {
+  const name = document.getElementById('setting-name').value.trim();
+  const year = parseInt(document.getElementById('setting-year').value, 10);
+  const gemKey = document.getElementById('setting-gemini-key').value.trim();
+  if (name && year && year > 1920 && year <= 2026) {
+    applyUserProfile(name, year);
+    localStorage.setItem('memory_city_user', JSON.stringify({ name, year }));
+  }
+  appState.geminiApiKey = gemKey;
+  alert('تم حفظ الإعدادات بنجاح');
+}
+
+function changeCustomBackground(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.body.style.backgroundImage = `linear-gradient(rgba(7,13,11,0.82), rgba(7,13,11,0.88)), url(${e.target.result})`;
+      document.body.style.backgroundSize = 'cover';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function resetBackground() {
+  document.body.style.backgroundImage = `
+    radial-gradient(circle at 20% 20%, var(--bg-grad-1) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, var(--bg-grad-2) 0%, transparent 45%)
+  `;
+}
+
+function exportData() {
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState));
+  const dlAnchor = document.createElement('a');
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", "memory_city_data.json");
+  dlAnchor.click();
+}
+
+function clearAllData() {
+  if (confirm('هل أنت متأكد من حذف كل البيانات؟')) {
+    appState.people = [];
+    appState.memories = [];
+    appState.stations.forEach(s => s.count = 0);
+    renderPeople();
+    renderStations();
+    renderOrbit();
+    renderArchive();
+  }
+}
+
+/* ================= إدارة المباني والمدينة 3D ================= */
+function showBuildingEntryBox(cellData) {
+  selectedBuildingCell = cellData;
+  const box = document.getElementById('building-entry-box');
+  const roomMemories = appState.memories.filter(m => m.stationName === cellData.stationName);
+  document.getElementById('entry-box-title').innerText = `صرح ${cellData.stationName}`;
+  document.getElementById('entry-box-sub').innerText = `الطوابق: ${cellData.levels} • الذكريات: ${roomMemories.length}`;
+  box.classList.add('visible');
+}
+
+function enterSelectedBuilding() {
+  if (!selectedBuildingCell) return;
+  openBuildingInterior(selectedBuildingCell);
+}
+
+function upgradeSelectedBuilding() {
+  if (!selectedBuildingCell || !cityBuildUpgradeFn) return;
+  const nextLevel = (selectedBuildingCell.levels || 1) + 1;
+  cityBuildUpgradeFn(
+    selectedBuildingCell.x,
+    selectedBuildingCell.z,
+    selectedBuildingCell.style,
+    nextLevel,
+    selectedBuildingCell.stationName,
+    true
+  );
+  showBuildingEntryBox(selectedBuildingCell);
+  if (document.getElementById('building-interior').classList.contains('open')) {
+    openBuildingInterior(selectedBuildingCell);
+  }
+}
+
+function openBuildingInterior(cellData) {
+  selectedBuildingCell = cellData;
+  const overlay = document.getElementById('building-interior');
+  const grid = document.getElementById('interior-memories-grid');
+  const roomMemories = appState.memories.filter(m => m.stationName === cellData.stationName);
+  document.getElementById('interior-building-name').innerText = `صرح ${cellData.stationName}`;
+  document.getElementById('interior-building-meta').innerText = `الطوابق: ${cellData.levels} • الذكريات المحفوظة: ${roomMemories.length}`;
+  if (roomMemories.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-banner" style="grid-column: 1 / -1;">
+        هذا المبنى بانتظار أول ذكرى في محطة "${cellData.stationName}". اضغط على "+ أضف ذكرى وصورة" لبدء التوثيق.
+      </div>
+    `;
+  } else {
+    grid.innerHTML = roomMemories.map((m, idx) => `
+      <div class="memory-room-card">
+        ${m.image ? `<img src="${m.image}" alt="${m.title}">` : ''}
+        <span class="tag">ذكرى رقم ${idx + 1} • ${m.stationName}</span>
+        <h3>${m.title}</h3>
+        <p>${m.desc}</p>
+        ${m.verse ? `<div class="memory-verse-quote">${m.verse}</div>` : ''}
+        <span class="date">${m.date}</span>
+      </div>
+    `).join('');
+  }
+  overlay.classList.add('open');
+}
+
+function closeBuildingInterior() {
+  document.getElementById('building-interior').classList.remove('open');
+}
+
+function init3DCity() {
+  cityInitialized = true;
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  const isLight = appState.themeMode === 'light';
+  const initialSky = isLight ? 0xdde5df : 0x0c1412;
+  scene.background = new THREE.Color(initialSky);
+  scene.fog = new THREE.FogExp2(initialSky, 0.012);
+
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(24, 21, 24);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  container.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.maxPolarAngle = Math.PI / 2.25;
+  controls.target.set(0, 1.5, 0);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, isLight ? 0.85 : 0.55);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfff5e4, isLight ? 1.4 : 1.25);
+  dirLight.position.set(18, 28, 18);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+
+  const CELL_SIZE = 3.4;
+  const gridData = {};
+  const interactiveObjects = [];
+  let focusedBuildingGroup = null;
+
+  const groundMat = new THREE.MeshStandardMaterial({ color: isLight ? 0xcbd5ce : 0x0b1210, roughness: 0.95 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.15;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  updateCitySceneThemeFn = function(mode) {
+    const light = mode === 'light';
+    const skyCol = light ? 0xdde5df : 0x0c1412;
+    scene.background.setHex(skyCol);
+    scene.fog.color.setHex(skyCol);
+    groundMat.color.setHex(light ? 0xcbd5ce : 0x0b1210);
+    ambientLight.intensity = light ? 0.85 : 0.55;
+    dirLight.intensity = light ? 1.4 : 1.25;
+  };
+
+  function buildRoadMarkings() {
+    const roadGroup = new THREE.Group();
+    const yellowDashMat = new THREE.MeshBasicMaterial({ color: 0xD6AE42 });
+    const whiteCrosswalkMat = new THREE.MeshBasicMaterial({ color: 0x839991 });
+    const roadAxes = [-4, 0, 4];
+    const extent = 4.5 * CELL_SIZE;
+
+    roadAxes.forEach(axis => {
+      const pos = axis * CELL_SIZE;
+      for (let z = -extent; z <= extent; z += 1.4) {
+        if (Math.abs(z) < 1.2 || Math.abs(Math.abs(z) - 4 * CELL_SIZE) < 1.2) continue;
+        const dashZ = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.75), yellowDashMat);
+        dashZ.rotation.x = -Math.PI / 2;
+        dashZ.position.set(pos, -0.13, z);
+        roadGroup.add(dashZ);
+      }
+      for (let x = -extent; x <= extent; x += 1.4) {
+        if (Math.abs(x) < 1.2 || Math.abs(Math.abs(x) - 4 * CELL_SIZE) < 1.2) continue;
+        const dashX = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.14), yellowDashMat);
+        dashX.rotation.x = -Math.PI / 2;
+        dashX.position.set(x, -0.13, pos);
+        roadGroup.add(dashX);
+      }
+    });
+
+    const offsets = [-1.8, 1.8];
+    offsets.forEach(off => {
+      for (let s = -0.9; s <= 0.9; s += 0.36) {
+        const stripeH = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.7), whiteCrosswalkMat);
+        stripeH.rotation.x = -Math.PI / 2;
+        stripeH.position.set(s, -0.13, off);
+        roadGroup.add(stripeH);
+
+        const stripeV = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.18), whiteCrosswalkMat);
+        stripeV.rotation.x = -Math.PI / 2;
+        stripeV.position.set(off, -0.13, s);
+        roadGroup.add(stripeV);
+      }
+    });
+
+    for (let x = -4; x <= 4; x++) {
+      for (let z = -4; z <= 4; z++) {
+        const isRoad = (x === 0 || z === 0 || Math.abs(x) === 4 || Math.abs(z) === 4);
+        if (!isRoad) {
+          const curb = new THREE.Mesh(
+            new THREE.BoxGeometry(CELL_SIZE * 0.98, 0.08, CELL_SIZE * 0.98),
+            new THREE.MeshStandardMaterial({ color: 0x16241f, roughness: 0.9 })
+          );
+          curb.position.set(x * CELL_SIZE, -0.11, z * CELL_SIZE);
+          curb.receiveShadow = true;
+          roadGroup.add(curb);
+        }
+      }
+    }
+    scene.add(roadGroup);
+  }
+
+  buildRoadMarkings();
+
+  for (let x = -4; x <= 4; x++) {
+    for (let z = -4; z <= 4; z++) {
+      const isRoad = (x === 0 || z === 0 || Math.abs(x) === 4 || Math.abs(z) === 4);
+      if (!isRoad) {
+        const shade = ((Math.abs(x + z) % 2) === 0) ? 0x264438 : 0x2e5243;
+        const tile = new THREE.Mesh(
+          new THREE.BoxGeometry(CELL_SIZE * 0.90, 0.22, CELL_SIZE * 0.90),
+          new THREE.MeshStandardMaterial({ color: shade, roughness: 0.75 })
+        );
+        tile.position.set(x * CELL_SIZE, 0, z * CELL_SIZE);
+        tile.receiveShadow = true;
+        tile.userData = { gridX: x, gridZ: z, type: 'lot' };
+        scene.add(tile);
+        interactiveObjects.push(tile);
+        gridData[`${x},${z}`] = { x, z, building: null, levels: 0, style: 'dome', stationName: 'الطفولة' };
+      }
+    }
+  }
+
+  function focusCameraOnCell(x, z, heightOffset = 2) {
+    const posX = x * CELL_SIZE;
+    const posZ = z * CELL_SIZE;
+    const startPos = camera.position.clone();
+    const startTarget = controls.target.clone();
+    const endPos = new THREE.Vector3(posX + 9, heightOffset + 8, posZ + 9);
+    const endTarget = new THREE.Vector3(posX, heightOffset, posZ);
+    let t = 0;
+    function step() {
+      t += 0.06;
+      if (t >= 1) {
+        camera.position.copy(endPos);
+        controls.target.copy(endTarget);
+        return;
+      }
+      const ease = 1 - Math.pow(1 - t, 3);
+      camera.position.lerpVectors(startPos, endPos, ease);
+      controls.target.lerpVectors(startTarget, endTarget, ease);
+      requestAnimationFrame(step);
+    }
+    step();
+  }
+
+  function buildOrUpgrade(x, z, style = 'dome', levels = 1, stationName = 'الطفولة', isFocused = false) {
+    const key = `${x},${z}`;
+    if (gridData[key] && gridData[key].building) {
+      scene.remove(gridData[key].building);
+    }
+    const posX = x * CELL_SIZE;
+    const posZ = z * CELL_SIZE;
+    const group = new THREE.Group();
+    const baseHeight = levels * 1.45;
+    const scaleFactor = isFocused ? 1.18 : 1.0;
+
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(CELL_SIZE * 0.72 * scaleFactor, baseHeight * scaleFactor, CELL_SIZE * 0.72 * scaleFactor),
+      new THREE.MeshStandardMaterial({ color: 0xc49a6c, roughness: 0.45, metalness: 0.1 })
+    );
+    base.position.set(posX, (baseHeight * scaleFactor) / 2 + 0.12, posZ);
+    base.castShadow = true;
+    base.receiveShadow = true;
+    group.add(base);
+
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(CELL_SIZE * 0.76 * scaleFactor, 0.2 * scaleFactor, CELL_SIZE * 0.76 * scaleFactor),
+      new THREE.MeshStandardMaterial({ color: 0x3a4d45, roughness: 0.6 })
+    );
+    trim.position.set(posX, baseHeight * scaleFactor + 0.12, posZ);
+    group.add(trim);
+
+    let roof;
+    if (style === 'dome') {
+      roof = new THREE.Mesh(
+        new THREE.SphereGeometry(CELL_SIZE * 0.36 * scaleFactor, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0x2a7b88, metalness: 0.45, roughness: 0.3 })
+      );
+      roof.position.set(posX, baseHeight * scaleFactor + 0.2, posZ);
+    } else if (style === 'pyramid') {
+      roof = new THREE.Mesh(
+        new THREE.ConeGeometry(CELL_SIZE * 0.52 * scaleFactor, 1.7 * scaleFactor, 4),
+        new THREE.MeshStandardMaterial({ color: 0xd8a838, metalness: 0.65, roughness: 0.25 })
+      );
+      roof.rotation.y = Math.PI / 4;
+      roof.position.set(posX, baseHeight * scaleFactor + 1.0 * scaleFactor, posZ);
+    } else {
+      roof = new THREE.Mesh(
+        new THREE.BoxGeometry(CELL_SIZE * 0.78 * scaleFactor, 0.25 * scaleFactor, CELL_SIZE * 0.78 * scaleFactor),
+        new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.5 })
+      );
+      roof.position.set(posX, baseHeight * scaleFactor + 0.25, posZ);
+    }
+    roof.castShadow = true;
+    group.add(roof);
+
+    group.children.forEach(c => {
+      c.userData = { isBuilding: true, gridX: x, gridZ: z };
+      interactiveObjects.push(c);
+    });
+
+    scene.add(group);
+    gridData[key] = { x, z, building: group, levels, style, stationName };
+    if (selectedBuildingCell && selectedBuildingCell.x === x && selectedBuildingCell.z === z) {
+      selectedBuildingCell = gridData[key];
+    }
+    return group;
+  }
+
+  cityBuildUpgradeFn = buildOrUpgrade;
+  cityZoomToCellFn = focusCameraOnCell;
+
+  buildOrUpgrade(-2, -2, 'dome', 2, 'الطفولة');
+  buildOrUpgrade(-1, -1, 'pyramid', 2, 'المدرسة');
+  buildOrUpgrade(2, -2, 'dome', 3, 'الجامعة');
+  buildOrUpgrade(-2, 1, 'pyramid', 2, 'الأصدقاء');
+  buildOrUpgrade(1, 1, 'dome', 2, 'السفر');
+  buildOrUpgrade(-1, 2, 'dome', 2, 'العمل');
+  buildOrUpgrade(2, 2, 'pyramid', 3, 'العائلة');
+  buildOrUpgrade(1, -1, 'modern', 2, 'لحظات خاصة');
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let downPos = { x: 0, y: 0 };
+
+  renderer.domElement.addEventListener('pointerdown', e => {
+    downPos = { x: e.clientX, y: e.clientY };
+  });
+
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 10) return;
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveObjects);
+    if (hits.length > 0) {
+      const data = hits[0].object.userData;
+      if (data.gridX !== undefined) {
+        const cell = gridData[`${data.gridX},${data.gridZ}`];
+        if (cell.building) {
+          if (focusedBuildingGroup && focusedBuildingGroup !== cell.building) {
+            focusedBuildingGroup.scale.set(1, 1, 1);
+          }
+          cell.building.scale.set(1.25, 1.25, 1.25);
+          focusedBuildingGroup = cell.building;
+          showBuildingEntryBox(cell);
+          focusCameraOnCell(cell.x, cell.z, cell.levels * 0.7);
+        } else {
+          buildOrUpgrade(data.gridX, data.gridZ, 'pyramid', 1, 'الأحلام');
+          const count = Object.values(gridData).filter(c => c.building).length;
+          document.getElementById('city-count-label').innerText = `${count} صرحاً متصلاً`;
+        }
+      }
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderOrbit();
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+function setArchStyle(style, btn) {
+  document.querySelectorAll('.style-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function selectCitySector(name, card) {
+  document.querySelectorAll('.dist-card').forEach(c => c.classList.remove('selected'));
+  if (card) card.classList.add('selected');
+  document.getElementById('city-sector-label').innerText = name;
+}
+
+loadSavedThemeMode();
+initLoginFirst();
+renderOrbit();
+renderStations();
+</script>
+</body>
+</html>
